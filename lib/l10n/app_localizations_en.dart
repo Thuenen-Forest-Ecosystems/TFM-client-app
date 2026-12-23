@@ -381,6 +381,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only visible at high zoom levels';
 
   @override
+  String get mapSettingsRescuePointsOriginators => 'Data originators';
+
+  @override
   String get mapSettingsBasemaps => 'Base maps';
 
   @override

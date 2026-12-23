@@ -383,6 +383,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nur in hohen Zoom-Stufen sichtbar';
 
   @override
+  String get mapSettingsRescuePointsOriginators => 'Datenurheber';
+
+  @override
   String get mapSettingsBasemaps => 'Basiskarten';
 
   @override

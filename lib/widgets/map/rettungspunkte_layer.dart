@@ -11,6 +11,10 @@ class RettungspunktePoint {
 }
 
 class RettungspunkteLayers {
+  /// KWF data version of assets/rettungspunkte.csv. Update together with the
+  /// asset: it is shown in the attribution the KWF licence requires.
+  static const String dataVersion = 'V2.21';
+
   /// Parse raw CSV string (runs in isolate via compute()).
   /// Expects header: RP_Nr,WGS_Breite,WGS_Laenge
   static List<RettungspunktePoint> parseCsv(String csv) {
@@ -55,23 +59,32 @@ class RettungspunkteLayers {
     );
   }
 
+  /// Gap between the point and the label's top edge: dot radius (6) plus
+  /// border (1.5) plus a little air, so the label never covers the dot.
+  static const double _labelGap = 10;
+
   /// Build a MarkerLayer with RP_Nr labels (shown at zoom >= 13).
+  ///
+  /// The label hangs below the dot. The marker box is sized generously and
+  /// the label is laid out at its natural height inside it, so the text is
+  /// never clipped, also not with a larger system text scale (#529).
   static MarkerLayer buildLabelLayer(List<RettungspunktePoint> points) {
     return MarkerLayer(
       markers: points
           .map(
             (p) => Marker(
               point: LatLng(p.lat, p.lng),
-              width: 140,
-              height: 44,
+              width: 240,
+              height: 70,
+              // Marker box sits below the point, its top edge at the point.
               alignment: Alignment.bottomCenter,
-              child: Align(
-                alignment: Alignment.bottomCenter,
+              child: IgnorePointer(
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 30),
-                  child: IntrinsicWidth(
+                  padding: const EdgeInsets.only(top: _labelGap),
+                  child: Align(
+                    alignment: Alignment.topCenter,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(4),
@@ -80,14 +93,15 @@ class RettungspunkteLayers {
                       child: Text(
                         p.id,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 14,
+                          height: 1.2,
                           fontWeight: FontWeight.bold,
                           color: _orange,
                           decoration: TextDecoration.none,
                         ),
-                        overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         maxLines: 1,
+                        softWrap: false,
                       ),
                     ),
                   ),

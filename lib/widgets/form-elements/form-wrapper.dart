@@ -625,10 +625,16 @@ class FormWrapperState extends State<FormWrapper> with TickerProviderStateMixin 
         children: layoutItem.items.map((child) {
           Widget childWidget = _buildWidgetFromLayout(child, schemaProperties);
 
-          // Wrap datagrid arrays in fixed height container since TrinaGrid requires bounded height
+          // Wrap scrollable datagrids in a fixed-height container since TrinaGrid
+          // requires bounded height. Non-scrollable (auto-height) grids size
+          // themselves to fit all rows; a fixed box would let rows overflow it,
+          // still painted but no longer hit-testable (TFM-client-app#524).
           if (child is ArrayLayout && child.component != 'cardlist') {
-            final height = (child.options?['height'] as num?)?.toDouble() ?? 400.0;
-            childWidget = SizedBox(height: height, child: childWidget);
+            final isScrollable = child.options?['isScrollable'] != false;
+            if (isScrollable) {
+              final height = (child.options?['height'] as num?)?.toDouble() ?? 400.0;
+              childWidget = SizedBox(height: height, child: childWidget);
+            }
           }
 
           return Padding(padding: const EdgeInsets.only(bottom: 8.0), child: childWidget);

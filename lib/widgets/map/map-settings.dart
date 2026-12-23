@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:terrestrial_forest_monitor/l10n/app_localizations.dart';
+import 'package:terrestrial_forest_monitor/widgets/map/rettungspunkte_layer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Modal bottom sheet for map settings
 /// Allows user to toggle basemap layers (DTK25, OpenCycleMap, DOP/aerial imagery),
@@ -152,6 +154,19 @@ class _MapSettingsModalState extends State<MapSettingsModal> {
       }
     });
     widget.onTreeLabelFieldsChanged(_treeLabelFields);
+  }
+
+  /// Small tappable link for the rescue point attribution. Its own tap
+  /// handler wins over the surrounding CheckboxListTile, so tapping the link
+  /// opens the URL instead of toggling the layer.
+  Widget _attributionLink(BuildContext context, String text, String url) {
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+      decoration: TextDecoration.underline,
+    );
+    return InkWell(
+      onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      child: Text(text, style: style),
+    );
   }
 
   @override
@@ -312,7 +327,31 @@ class _MapSettingsModalState extends State<MapSettingsModal> {
                   ),
                   CheckboxListTile(
                     title: Text(l10n.mapSettingsRescuePoints),
-                    subtitle: Text(l10n.mapSettingsRescuePointsSubtitle),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.mapSettingsRescuePointsSubtitle),
+                        const SizedBox(height: 2),
+                        // Quellenvermerk, required by the KWF licence (CC BY-ND 4.0).
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            _attributionLink(
+                              context,
+                              '© KWF-Rettungspunkte ${RettungspunkteLayers.dataVersion}',
+                              'https://www.rettungspunkte-forst.de',
+                            ),
+                            Text(', ', style: Theme.of(context).textTheme.bodySmall),
+                            _attributionLink(
+                              context,
+                              l10n.mapSettingsRescuePointsOriginators,
+                              'https://docs.rettungspunkte-forst.de/Metadaten_KWF_Rettungspunkte.pdf',
+                            ),
+                            Text(', www.rettungspunkte-forst.de', style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                        ),
+                      ],
+                    ),
                     value: _showRettungspunkte,
                     onChanged: (value) {
                       setState(() => _showRettungspunkte = value ?? true);

@@ -192,6 +192,7 @@
     "mapSettingsRegenerationCircleSubtitle": "Sampling circle for regeneration",
     "mapSettingsRescuePoints": "Emergency rescue points",
     "mapSettingsRescuePointsSubtitle": "Only visible at high zoom levels",
+    "mapSettingsRescuePointsOriginators": "Data originators",
     "mapSettingsBasemaps": "Base maps",
     "mapSettingsDtk25Subtitle": "Topographic map of the BKG",
     "mapSettingsOpenCycleMapSubtitle": "Online; offline only for areas already viewed",

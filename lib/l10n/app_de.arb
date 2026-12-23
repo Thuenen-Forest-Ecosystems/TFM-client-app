@@ -142,6 +142,7 @@
     "mapSettingsRegenerationCircleSubtitle": "Aufnahmekreis der Verjüngung",
     "mapSettingsRescuePoints": "Rettungspunkte",
     "mapSettingsRescuePointsSubtitle": "Nur in hohen Zoom-Stufen sichtbar",
+    "mapSettingsRescuePointsOriginators": "Datenurheber",
     "mapSettingsBasemaps": "Basiskarten",
     "mapSettingsDtk25Subtitle": "Topographische Karte des BKG",
     "mapSettingsOpenCycleMapSubtitle": "Online; offline nur bereits angesehene Gebiete",

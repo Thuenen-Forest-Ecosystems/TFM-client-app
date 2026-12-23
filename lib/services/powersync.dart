@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:terrestrial_forest_monitor/services/utils.dart';
 import 'package:terrestrial_forest_monitor/services/log_service.dart';
+import 'package:terrestrial_forest_monitor/services/crud_coalescing.dart';
 import 'powersync_io.dart' if (dart.library.html) 'powersync_web.dart';
 
 import 'schema.dart';
@@ -469,6 +470,11 @@ Future<int> purgeEmptyPayloadFailures(PowerSyncDatabase database) async {
   }
 }
 
+/// Number of queued `ps_crud` entries read per upload round. All of them are
+/// held in memory at once (each record PATCH carries the full `properties`
+/// JSON), so this bounds memory; larger values merge more saves per round.
+const int uploadBatchLimit = 250;
+
 class SupabaseConnector extends PowerSyncBackendConnector {
   Future<void>? _refreshFuture;
 
@@ -477,9 +483,12 @@ class SupabaseConnector extends PowerSyncBackendConnector {
   @override
   Future<void> uploadData(PowerSyncDatabase database) async {
     log.info('uploading data...');
-    final transaction = await database.getNextCrudTransaction();
+    // A batch may span several local transactions. It is completed — and its
+    // entries removed from ps_crud — only after every request succeeded or the
+    // op was quarantined; a retryable error leaves the whole batch queued.
+    final batch = await database.getCrudBatch(limit: uploadBatchLimit);
 
-    if (transaction == null) {
+    if (batch == null) {
       log.info('No data to upload');
       return;
     }
@@ -511,7 +520,13 @@ class SupabaseConnector extends PowerSyncBackendConnector {
     }
 
     final rest = Supabase.instance.client.rest;
-    final ops = transaction.crud;
+    // Upload only the latest state of each row, not every intermediate save
+    // (see crud_coalescing.dart). Re-sending after a retry is harmless: PATCH
+    // and upsert are idempotent.
+    final ops = coalesceCrudEntries(batch.crud);
+    if (ops.length < batch.crud.length) {
+      log.info('Upload: ${batch.crud.length} queued changes merged into ${ops.length} requests');
+    }
 
     for (var i = 0; i < ops.length; i++) {
       final op = ops[i];
@@ -560,33 +575,24 @@ class SupabaseConnector extends PowerSyncBackendConnector {
         }
       } on PostgrestException catch (e) {
         if (e.code != null && fatalResponseCodes.any((re) => re.hasMatch(e.code!))) {
-          // Retrying can never succeed. Quarantine this op and the
-          // not-yet-attempted remainder of the transaction (ops before i are
-          // already applied server-side), then complete the transaction so
-          // the queue is not blocked — but never drop the data silently.
+          // Retrying can never succeed. Quarantine this op — never drop the
+          // data silently — and go on with the rest of the batch. The batch
+          // spans many local transactions on unrelated rows (other corners),
+          // so a rejected row must not take the others into quarantine; that
+          // would force a manual restore for data the server would accept.
           await _quarantineOp(database, op, reason: 'fatal_error', error: e);
-          for (final pending in ops.sublist(i + 1)) {
-            // No-op PATCHes hold nothing worth preserving (see
-            // [isNoOpPatchPayload]) — quarantining them would only add empty
-            // entries to the recovery list.
-            if (isNoOpPatchPayload(pending.op, pending.opData)) continue;
-            await _quarantineOp(database, pending, reason: 'unattempted_after_fatal', error: e);
-          }
-          break;
+          continue;
         } else {
-          // Retryable (network, auth, 5xx, ...): keep the transaction in the
+          // Retryable (network, auth, 5xx, ...): keep the whole batch in the
           // queue; PowerSync calls uploadData again.
           rethrow;
         }
       }
     }
 
-    await transaction
-        .complete()
-        .then((value) {
-        })
-        .catchError((e) {
-        });
+    // If completing fails the entries stay queued and are sent again, which
+    // is harmless for the same reason.
+    await batch.complete().catchError((_) {});
   }
 
   /// Get a Supabase token to authenticate against the PowerSync instance.

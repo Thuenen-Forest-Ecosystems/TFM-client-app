@@ -794,6 +794,12 @@ abstract class AppLocalizations {
   /// **'Only visible at high zoom levels'**
   String get mapSettingsRescuePointsSubtitle;
 
+  /// No description provided for @mapSettingsRescuePointsOriginators.
+  ///
+  /// In en, this message translates to:
+  /// **'Data originators'**
+  String get mapSettingsRescuePointsOriginators;
+
   /// No description provided for @mapSettingsBasemaps.
   ///
   /// In en, this message translates to:
