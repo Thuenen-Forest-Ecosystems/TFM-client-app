@@ -1,10 +1,11 @@
 name: Deploy to GitHub Pages
 
 # Publishes the web build to https://thuenen-forest-ecosystems.github.io/TFM-client-app/
-# on every release, alongside the Windows and Android builds.
+# on every full release. Pre-releases do not deploy; `released` also fires when
+# a pre-release is promoted to a full release.
 on:
   release:
-    types: [published]
+    types: [released]
   workflow_dispatch:
 
 # Only one Pages deploy at a time; a newer release supersedes an older one.
@@ -24,7 +25,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.38.4"
+          flutter-version: "3.50.4"
           channel: "stable"
           cache: true
 

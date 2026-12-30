@@ -26,7 +26,6 @@ import 'package:terrestrial_forest_monitor/repositories/forest_location_reposito
 import 'package:terrestrial_forest_monitor/repositories/schema_repository.dart';
 
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:terrestrial_forest_monitor/services/attachment-helper.dart';
 import 'package:terrestrial_forest_monitor/services/powersync.dart';
 import 'package:terrestrial_forest_monitor/services/validation_service_native.dart';
 import 'package:terrestrial_forest_monitor/services/background_sync_service.dart';
@@ -266,11 +265,6 @@ Future<void> main() async {
       LookupService.instance.load();
       attachLookupReloadListener();
     });
-
-    // Skip attachment queue on web (uses file system)
-    if (!kIsWeb) {
-      await initializeAttachmentQueue(db);
-    }
 
     // Validation runs in-process (native Dart schema validation + flutter_js
     // plausibility) and is initialised lazily on first form open with the

@@ -37,32 +37,11 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.38.3"
+          flutter-version: "3.50.4"
           channel: "stable"
 
       - name: Install Dependencies
         run: flutter pub get
-
-      - name: Patch flutter_bluetooth_serial for namespace
-        run: |
-          BLUETOOTH_BUILD_GRADLE="$HOME/.pub-cache/hosted/pub.dev/flutter_bluetooth_serial-0.4.0/android/build.gradle"
-          if [ -f "$BLUETOOTH_BUILD_GRADLE" ]; then
-            echo "Patching flutter_bluetooth_serial build.gradle..."
-            # Add namespace after 'android {' line if not already present
-            if ! grep -q "namespace" "$BLUETOOTH_BUILD_GRADLE"; then
-              sed -i "/^android {/a\\    namespace 'io.github.edufolly.flutterbluetoothserial'" "$BLUETOOTH_BUILD_GRADLE"
-              echo "Namespace added successfully"
-            else
-              echo "Namespace already present"
-            fi
-
-            # Patch compileSdkVersion to 34 to fix 'android:attr/lStar not found'
-            echo "Patching compileSdkVersion..."
-            sed -i 's/compileSdkVersion [0-9]*/compileSdkVersion 34/g' "$BLUETOOTH_BUILD_GRADLE"
-            sed -i 's/targetSdkVersion [0-9]*/targetSdkVersion 34/g' "$BLUETOOTH_BUILD_GRADLE"
-          else
-            echo "Warning: flutter_bluetooth_serial build.gradle not found at expected location"
-          fi
 
       - name: "Create .env file from secrets"
         run: |
