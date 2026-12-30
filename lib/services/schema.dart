@@ -1,5 +1,4 @@
 import 'package:powersync/powersync.dart';
-import 'package:powersync_attachments_helper/powersync_attachments_helper.dart';
 
 const listOfLookupTables = [
   'lookup_browsing',
@@ -222,5 +221,4 @@ Schema schema = Schema(([
     Column.text('responsible_read_only_troop'),
   ]),
   ...listOfLookupTables.map((tableName) => Table(tableName, List.from(lookupTemplate))),
-  AttachmentsQueueTable(attachmentsQueueTableName: defaultAttachmentsQueueTableName),
 ]));

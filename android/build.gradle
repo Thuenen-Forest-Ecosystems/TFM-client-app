@@ -5,6 +5,31 @@ allprojects {
     }
 }
 
+// Compatibility shims for outdated plugins (AGP 9 / Gradle 9).
+// jcenter() was removed in Gradle 9, but flutter_bluetooth_serial and
+// flutter_libserialport still call it: map it to mavenCentral().
+allprojects { p ->
+    [p.repositories, p.buildscript.repositories].each { repos ->
+        repos.ext.jcenter = { -> repos.mavenCentral() }
+    }
+}
+
+subprojects {
+    // These plugins expect built-in Kotlin on AGP 9 and skip the Kotlin plugin,
+    // but gradle.properties sets android.builtInKotlin=false.
+    if (project.name in ['file_picker', 'workmanager_android']) {
+        plugins.withId('com.android.library') {
+            project.pluginManager.apply('org.jetbrains.kotlin.android')
+        }
+    }
+    // flutter_bluetooth_serial 0.4.0 declares no namespace (required since AGP 8).
+    if (project.name == 'flutter_bluetooth_serial') {
+        plugins.withId('com.android.library') {
+            project.android.namespace = 'io.github.edufolly.flutterbluetoothserial'
+        }
+    }
+}
+
 // Configure Java toolchain for all subprojects
 subprojects {
     // Force Java 21 toolchain for all projects
@@ -24,45 +49,18 @@ subprojects {
                     targetCompatibility JavaVersion.VERSION_21
                 }
                 
-                // Fix flutter_bluetooth_serial compatibility with SDK 36
-                if (project.name == 'flutter_bluetooth_serial') {
-                    compileSdkVersion 33
+                // Some plugins pin a compileSdk that is too old for their
+                // AndroidX dependencies (e.g. flutter_blue_plus, objectbox).
+                if (project.name != 'app') {
+                    compileSdkVersion 36
                 }
             }
         }
     }
 
-    // Configure Kotlin JVM toolchain to 21 where Kotlin is applied (recommended).
-    // This ensures the Kotlin compiler uses a JDK compatible with Java 21.
-    try {
-        // For Kotlin JVM projects
-        plugins.withId('org.jetbrains.kotlin.jvm') {
-            def kotlinExt = project.extensions.findByType(org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension)
-            if (kotlinExt != null) {
-                kotlinExt.jvmToolchain {
-                    languageVersion = org.gradle.jvm.toolchain.JavaLanguageVersion.of(21)
-                }
-            }
-        }
-
-        // For Kotlin Android projects
-        plugins.withId('org.jetbrains.kotlin.android') {
-            def kotlinAndroidExt = project.extensions.findByType(org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension)
-            if (kotlinAndroidExt != null) {
-                kotlinAndroidExt.jvmToolchain {
-                    languageVersion = org.gradle.jvm.toolchain.JavaLanguageVersion.of(21)
-                }
-            }
-        }
-
-        // Fallback: also set the kotlinOptions.jvmTarget to 21 for KotlinCompile tasks
-        tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { kotlinCompile ->
-            kotlinCompile.kotlinOptions {
-                jvmTarget = "21"
-            }
-        }
-    } catch(Exception ignored) {
-        // If the Kotlin plugin isn't applied to a subproject or the extension API isn't available, ignore.
+    // Compile Kotlin to the same JVM target as Java.
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 }
     }
 }
 
